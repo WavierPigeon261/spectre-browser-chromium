@@ -55,22 +55,28 @@
 +}
 --- a/chrome/browser/extensions/external_provider_impl.cc
 +++ b/chrome/browser/extensions/external_provider_impl.cc
-@@ -890,4 +890,18 @@
+@@ -890,4 +890,24 @@
  #if BUILDFLAG(IS_WIN)
-+    provider_list->push_back(std::make_unique<ExternalProviderImpl>(
++    // Spectre bundled extensions. Auto-acknowledge them so Windows'
++    // prompt_for_external_extensions does not install them disabled.
++    auto spectre_bundled_provider = std::make_unique<ExternalProviderImpl>(
 +        service,
 +        base::MakeRefCounted<ExternalPrefLoader>(
 +            chrome::DIR_EXTERNAL_EXTENSIONS, ExternalPrefLoader::NONE,
 +            nullptr),
 +        profile, ManifestLocation::kExternalPref,
-+        ManifestLocation::kExternalPrefDownload, Extension::NO_FLAGS));
-+    provider_list->push_back(std::make_unique<ExternalProviderImpl>(
++        ManifestLocation::kExternalPrefDownload, Extension::NO_FLAGS);
++    spectre_bundled_provider->set_auto_acknowledge(true);
++    provider_list->push_back(std::move(spectre_bundled_provider));
++    auto spectre_required_provider = std::make_unique<ExternalProviderImpl>(
 +        service,
 +        base::MakeRefCounted<ExternalPrefLoader>(
 +            chrome::DIR_SPECTRE_REQUIRED_EXTENSIONS, ExternalPrefLoader::NONE,
 +            nullptr),
 +        profile, ManifestLocation::kExternalComponent,
-+        ManifestLocation::kExternalPrefDownload, Extension::NO_FLAGS));
++        ManifestLocation::kExternalPrefDownload, Extension::NO_FLAGS);
++    spectre_required_provider->set_auto_acknowledge(true);
++    provider_list->push_back(std::move(spectre_required_provider));
      auto registry_provider = std::make_unique<ExternalProviderImpl>(
          service, new ExternalRegistryLoader, profile,
          ManifestLocation::kExternalRegistry,
@@ -98,23 +104,21 @@
      case chrome::DIR_EXTERNAL_EXTENSIONS:
 --- a/chrome/browser/extensions/extension_management.cc
 +++ b/chrome/browser/extensions/extension_management.cc
-@@ -373,6 +373,22 @@
+@@ -373,6 +373,20 @@
  bool ExtensionManagement::IsOffstoreInstallAllowed(
      const GURL& url,
      const GURL& referrer_url) const {
-+  const bool is_web_store_initiated =
-+      (referrer_url.SchemeIs("https") &&
-+       referrer_url.host() == "chromewebstore.google.com") ||
-+      (referrer_url.SchemeIs("chrome-extension") &&
-+       referrer_url.host() ==
-+           "ocaahdebbfolfmndjeplogmgcagdmblk");
++  // Spectre: allow Chrome Web Store CRX downloads. The bundled Chromium Web
++  // Store helper opens them with chrome.tabs.create(), which sends no
++  // referrer, so only the URL is checked. Every install still goes through
++  // the normal extension install prompt.
 +  const bool is_web_store_crx_download =
 +      url.SchemeIs("https") &&
 +      ((url.host() == "clients2.google.com" &&
 +        url.path() == "/service/update2/crx") ||
 +       (url.host() == "clients2.googleusercontent.com" &&
 +        url.path().starts_with("/crx/blobs/")));
-+  if (is_web_store_initiated && is_web_store_crx_download) {
++  if (is_web_store_crx_download) {
 +    return true;
 +  }
 +
