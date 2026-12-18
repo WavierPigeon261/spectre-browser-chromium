@@ -1,6 +1,8 @@
 --- a/chrome/browser/extensions/default_extensions/BUILD.gn
 +++ b/chrome/browser/extensions/default_extensions/BUILD.gn
-@@ -4,8 +4,32 @@
+@@ -3,10 +3,34 @@
+ # found in the LICENSE file.
+ 
  if (is_win) {
 -  copy("default_extensions") {
 +  copy("external_extensions_manifest") {
@@ -36,9 +38,14 @@
    group("default_extensions") {
 --- a/chrome/installer/mini_installer/chrome.release
 +++ b/chrome/installer/mini_installer/chrome.release
-@@ -44 +44,2 @@
+@@ -42,6 +42,7 @@
+ # Sub directories living in the version dir
+ #
  Extensions\*.*: %(VersionDir)s\Extensions\
 +Extensions\required\*.*: %(VersionDir)s\Extensions\required\
+ locales\*.pak: %(VersionDir)s\Locales
+ 
+ #
 --- /dev/null
 +++ b/chrome/browser/extensions/default_extensions/fkgkibajhfbepljeaefdnfnegdcjomkh.json
 @@ -0,0 +1,4 @@
@@ -55,7 +62,9 @@
 +}
 --- a/chrome/browser/extensions/external_provider_impl.cc
 +++ b/chrome/browser/extensions/external_provider_impl.cc
-@@ -890,4 +890,24 @@
+@@ -885,6 +885,26 @@
+         bundled_extension_creation_flags));
+ #endif
  #if BUILDFLAG(IS_WIN)
 +    // Spectre bundled extensions. Auto-acknowledge them so Windows'
 +    // prompt_for_external_extensions does not install them disabled.
@@ -82,7 +91,7 @@
          ManifestLocation::kExternalRegistry,
 --- a/chrome/common/chrome_paths.h
 +++ b/chrome/common/chrome_paths.h
-@@ -71,4 +71,7 @@
+@@ -70,6 +70,9 @@
                                         // describe extensions which are to be
                                         // installed when chrome is run.
  #endif
@@ -90,9 +99,14 @@
 +  DIR_SPECTRE_REQUIRED_EXTENSIONS,  // Bundled extension directory.
 +#endif
    DIR_EXTERNAL_EXTENSIONS,  // Directory where installer places .crx files.
+ 
+   FILE_LOCAL_STATE,      // Path and filename to the file in which
 --- a/chrome/common/chrome_paths.cc
 +++ b/chrome/common/chrome_paths.cc
-@@ -431 +431,9 @@
+@@ -428,6 +428,14 @@
+       break;
+     }
+ #endif
 +#if BUILDFLAG(IS_WIN)
 +    case chrome::DIR_SPECTRE_REQUIRED_EXTENSIONS:
 +      if (!base::PathService::Get(chrome::DIR_EXTERNAL_EXTENSIONS, &cur)) {
@@ -102,9 +116,11 @@
 +      break;
 +#endif
      case chrome::DIR_EXTERNAL_EXTENSIONS:
+ #if BUILDFLAG(IS_MAC)
+       if (!chrome::GetGlobalApplicationSupportDirectory(&cur)) {
 --- a/chrome/browser/extensions/extension_management.cc
 +++ b/chrome/browser/extensions/extension_management.cc
-@@ -373,6 +373,20 @@
+@@ -371,6 +371,20 @@
  bool ExtensionManagement::IsOffstoreInstallAllowed(
      const GURL& url,
      const GURL& referrer_url) const {
@@ -127,7 +143,8 @@
    if (command_line.HasSwitch("extension-mime-request-handling") &&
 --- a/extensions/browser/webstore_installer.cc
 +++ b/extensions/browser/webstore_installer.cc
-@@ -484,3 +484,18 @@
+@@ -481,6 +481,21 @@
+ 
  void WebstoreInstaller::DownloadCrx(const ExtensionId& extension_id,
                                      InstallSource source) {
 +  download_url_ = GetWebstoreInstallURL(extension_id, source);
@@ -146,7 +163,9 @@
 +      base::BindOnce(&GetDownloadFilePath, download_directory, extension_id),
 +      base::BindOnce(&WebstoreInstaller::StartDownload, this, extension_id));
  }
-@@ -635,4 +650,22 @@
+ 
+ // http://crbug.com/40957413
+@@ -635,6 +650,24 @@
  void WebstoreInstaller::StartCrxInstaller(const DownloadItem& download) {
    DCHECK_CURRENTLY_ON(BrowserThread::UI);
    DCHECK(!crx_installer_.get());
@@ -169,3 +188,5 @@
 +
 +  crx_installer_->InstallCrx(download.GetFullPath());
  }
+ 
+ void WebstoreInstaller::ReportFailure(const std::string& error,

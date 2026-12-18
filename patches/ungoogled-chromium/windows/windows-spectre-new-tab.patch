@@ -1,31 +1,36 @@
 --- a/chrome/browser/resources/new_tab_page/BUILD.gn
 +++ b/chrome/browser/resources/new_tab_page/BUILD.gn
-@@ -22,4 +22,6 @@ build_webui("build") {
+@@ -22,6 +22,8 @@
+ 
    static_files = [
      "new_tab_page.html",
 +    "Poppins-Bold.ttf",
 +    "Poppins-OFL.txt",
      "shared_vars.css",
    ]
+ 
 --- a/ui/webui/resources/tools/build_webui.gni
 +++ b/ui/webui/resources/tools/build_webui.gni
-@@ -167,5 +167,6 @@
+@@ -167,6 +167,7 @@
      non_preprocessed_files_filter = [
        "*.jpg",
        "*.png",
 +      "*.ttf",
        "*.svg",
      ]
+     static_non_preprocessed_files =
 --- a/chrome/browser/resources/new_tab_page/logo.html
 +++ b/chrome/browser/resources/new_tab_page/logo.html
-@@ -1,3 +1,3 @@
+@@ -1,5 +1,5 @@
  ${this.showLogo_ ? html`
 -  <div id="logo"></div>
 +  <div id="logo" role="img" aria-label="Spectre">Spectre</div>
  ` : ''}
+ ${this.showDoodle_ ? html`
+   <div id="doodle">
 --- a/chrome/browser/resources/new_tab_page/shared_vars.css
 +++ b/chrome/browser/resources/new_tab_page/shared_vars.css
-@@ -24,3 +24,13 @@
+@@ -24,3 +24,12 @@
    --ntp-module-secondary-line-height: 16px;
    --ntp-module-see-more-font-weight: 500;
  }
@@ -40,7 +45,9 @@
 +}
 --- a/chrome/browser/resources/new_tab_page/logo.css
 +++ b/chrome/browser/resources/new_tab_page/logo.css
-@@ -33,25 +33,17 @@
+@@ -31,27 +31,19 @@
+ }
+ 
  #logo {
 -  forced-color-adjust: none;
 -  height: 92px;
