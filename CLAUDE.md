@@ -65,7 +65,9 @@ Spectre's own work is everything from commit `1d26710` (Oct 2026) onward.
 
 ## Working on patches
 - Patches are plain unified diffs, `a/`/`b/` prefixes, applied in `series` order on top of upstream ungoogled patches — **context must match the post-upstream-patch tree**, not vanilla Chromium.
-- Hunks were hand-written (some have minimal context / headers like `@@ -431 +431,9 @@`); on a Chromium bump, these are the likeliest to fail. Past breakages: NTP patch context (`bb95d68`), font preprocessing (`9213878`), `GURL` accessor API change in 156 (`a9cc418`).
+- The 3 Spectre patches were regenerated (Dec 2026) as exact `diff -u` output against the post-upstream tree, so they apply with no fuzz. Keep it that way: after editing one, run the preflight; a "applied with fuzz" warning means the context has drifted. Hand-edited hunk headers are easy to get wrong; the preflight catches bad `@@` line counts as "malformed".
+- Expected preflight warnings: `third_party/typescript/windows-amd64/...` and `tools/gn/build/...` come from `downloads.ini` archives, not gitiles, so their sections are skipped.
+- Before the regen, hunks were hand-written; on a Chromium bump, these are the likeliest to fail. Past breakages: NTP patch context (`bb95d68`), font preprocessing (`9213878`), `GURL` accessor API change in 156 (`a9cc418`).
 - When rolling an extension: edit `assets/extensions/downloads.ini` (version/url/sha256) **and** `external_version` in the matching `<id>.json` hunk of `windows-bundled-extensions.patch`.
 - Adding a new Spectre patch: drop it in `patches/ungoogled-chromium/windows/`, append to `patches/series`.
 - Full builds take hours (CI timeout 3.5h per ninja step); you can't validate patches without a source tree in `build/src`.

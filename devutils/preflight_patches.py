@@ -29,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -203,8 +204,30 @@ def load_deps_repos(version, fetch_text):
     return repos
 
 
-def _http_get(url, attempts=5):
+_throttle_lock = threading.Lock()
+_throttle_until = 0.0
+
+
+def _wait_for_throttle():
+    while True:
+        with _throttle_lock:
+            delay = _throttle_until - time.monotonic()
+        if delay <= 0:
+            return
+        time.sleep(delay)
+
+
+def _throttle(seconds):
+    """Pauses every download worker, since gitiles rate-limits per client."""
+    global _throttle_until
+    with _throttle_lock:
+        _throttle_until = max(_throttle_until, time.monotonic() + seconds)
+
+
+def _http_get(url, attempts=10):
+    """Returns the body, or None on 404. Retries rate limits and transient errors."""
     for attempt in range(attempts):
+        _wait_for_throttle()
         try:
             req = urllib.request.Request(url, headers={'User-Agent': 'spectre-patch-preflight'})
             with urllib.request.urlopen(req, timeout=60) as resp:
@@ -214,10 +237,16 @@ def _http_get(url, attempts=5):
                 return None
             if exc.code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
                 raise
+            retry_after = exc.headers.get('Retry-After', '') if exc.headers else ''
+            wait = int(retry_after) if retry_after.isdigit() else min(60, 2 ** (attempt + 1))
+            if exc.code == 429:
+                _throttle(wait)
+            else:
+                time.sleep(wait)
         except (urllib.error.URLError, TimeoutError, ConnectionError):
             if attempt == attempts - 1:
                 raise
-        time.sleep(2 ** attempt)
+            time.sleep(min(60, 2 ** (attempt + 1)))
     return None
 
 
@@ -271,13 +300,18 @@ def fetch_sources(paths, version, cache_dir, work_dir, jobs):
             return path, True
 
         done = 0
-        with ThreadPoolExecutor(max_workers=jobs) as pool:
-            for path, ok in pool.map(download, to_download):
-                done += 1
-                if not ok:
-                    unfetchable.add(path)
-                if done % 100 == 0:
-                    print(f'  downloaded {done}/{len(to_download)}', flush=True)
+        try:
+            with ThreadPoolExecutor(max_workers=jobs) as pool:
+                for path, ok in pool.map(download, to_download):
+                    done += 1
+                    if not ok:
+                        unfetchable.add(path)
+                    if done % 100 == 0:
+                        print(f'  downloaded {done}/{len(to_download)}', flush=True)
+        except (urllib.error.URLError, OSError) as exc:
+            # Files fetched so far stay cached, so a rerun resumes from here.
+            sys.exit(f'ERROR: downloading Chromium sources failed after retries: {exc}. '
+                     f'This is a network/rate-limit problem, not a patch problem; rerun.')
         cache.mkdir(parents=True, exist_ok=True)
         miss_index.write_text(json.dumps(sorted(unfetchable), indent=1))
 
@@ -321,6 +355,11 @@ def report_failure(patch_name, output, work_dir):
             failures.append((current, 'already applied (reversed patch detected)'))
         elif "can't find file to patch" in line:
             failures.append((current, "target file not found"))
+        elif 'malformed patch at line' in line:
+            m = re.search(r'malformed patch at line (\d+): (.*)', line)
+            where = f'patch line {m.group(1)}' if m else 'unknown line'
+            failures.append((current, f'is malformed at {where} (check the @@ line counts of '
+                                      f'the hunk before it)'))
     print(output.rstrip())
     for path, _ in failures:
         rej = work_dir / f'{path}.rej' if path else None
@@ -380,7 +419,8 @@ def main():
                         help='Where downloaded Chromium files are cached (default: %(default)s)')
     parser.add_argument('--work-dir', type=Path, default=ROOT / 'build' / 'preflight_tree',
                         help='Sparse tree to patch; wiped on every run (default: %(default)s)')
-    parser.add_argument('--jobs', type=int, default=16, help='Parallel downloads')
+    parser.add_argument('--jobs', type=int, default=6,
+                        help='Parallel downloads (gitiles rate-limits above ~8)')
     parser.add_argument('--patch-bin', help='Path to GNU patch')
     parser.add_argument('--sanity-only', action='store_true',
                         help='Only run repo sanity checks; no download or apply')
@@ -420,7 +460,8 @@ def main():
         unfetchable = fetch_sources(needed, version, args.cache_dir,
                                     _reset(args.work_dir), args.jobs)
         for path in sorted(unfetchable):
-            warn(f'could not fetch {path}; its patch sections are skipped')
+            warn(f'could not fetch {path} (not in chromium/src or a git DEPS repo, e.g. a '
+                 f'downloads.ini archive); its patch sections are skipped')
         gh_endgroup()
 
         gh_group('Apply patches (upstream series, then ours)')
