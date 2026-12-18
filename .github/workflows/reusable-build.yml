@@ -16,7 +16,31 @@ on:
         default: false
 
 jobs:
+  preflight:
+    # Applies every patch to a sparse Chromium tree in minutes, so broken
+    # patches fail here instead of hours into build-1..16.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ inputs.python-version }}
+      - name: Read Chromium version
+        id: version
+        run: echo "chromium=$(cat ungoogled-chromium/chromium_version.txt)" >> "$GITHUB_OUTPUT"
+      - name: Cache Chromium source files
+        uses: actions/cache@v4
+        with:
+          path: build/preflight_cache
+          key: preflight-src-${{ steps.version.outputs.chromium }}-${{ hashFiles('ungoogled-chromium/patches/series', 'patches/series') }}
+          restore-keys: preflight-src-${{ steps.version.outputs.chromium }}-
+      - name: Patch preflight
+        run: python devutils/preflight_patches.py
   build-1:
+    needs: preflight
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v7
