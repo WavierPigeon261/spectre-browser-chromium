@@ -55,12 +55,16 @@ Test each patch with the preflight before the build. Extension work is tested fi
   (`https://spectresearch.vercel.app/search?q={searchTerms}`, keyword e.g. `spectre`).
 
 ### Spectre Shields (replaces bundled uBlock Origin)
-- 🔨 **Fork uBlock Origin** (GPL-3.0) at 1.75.0 → `WavierPigeon261/spectre-shields`, keep the engine untouched.
-  - New Brave-Shields-style popup on uBlock's existing `popupPanel` messages (`getPopupData`,
-    `toggleNetFiltering`, `toggleHostnameSwitch`, `launchElementPicker`, …).
-  - Rename to "Spectre Shields"; turn on the Phishing URL Blocklist (`curben-phishing`), which is off upstream.
-    Badware, URLhaus malicious URLs, EasyList, EasyPrivacy and Peter Lowe's are already on.
+- ✅ **Fork uBlock Origin** (GPL-3.0) at 1.75.0 → `WavierPigeon261/spectre-shields`, branch `spectre`
+  (local clone `Desktop\develpment\spectre-shields`). Engine untouched; see its `SPECTRE.md`.
+  - ✅ New Brave-Shields-style popup on uBlock's existing `popupPanel` messages: per-site Shields up/down (reloads
+    the tab), blocked count, persistent per-site switches, element picker, logger, settings, "Detailed view".
+  - ✅ Renamed "Spectre Shields"; Phishing URL Blocklist on by default (10 lists on).
+  - ✅ Tested headless in portable Spectre on edition.cnn.com: 28–33 blocked, Shields down → 0 blocked, scripts
+    switch reaches the engine. Test script: drives `--headless=new` + `--remote-debugging-port`.
   - This also covers the **Safe Browsing replacement** (item 2 below).
+  - 📋 Still uBlock's: toolbar icons (`img/icon_*.png`), dashboard/About pages (keep the credit). Popup text is
+    English-only. With "Advanced controls" open the panel is 738px, so the 600px popup scrolls.
 - 📋 **Build + sign in CI** from the fork (`make chromium`), pack a CRX with our own key (GitHub secret, never lose it:
   the key fixes the extension ID). Replace the downloaded uBlock in `assets/extensions/downloads.ini` / build.py.
 - 📋 **Hide it**: install from `Extensions\required\` (component location), like the Web Store helper.
