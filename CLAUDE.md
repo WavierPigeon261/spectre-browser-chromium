@@ -4,6 +4,8 @@ Fork of **ungoogled-chromium-windows** (upstream tracks Chromium 156.0.8078.x as
 rebranded as **Spectre Browser**. Windows only. Upstream merges come in as `Update to <ver> (#NNN)` commits;
 Spectre's own work is everything from commit `1d26710` (Oct 2026) onward.
 
+**Plans and decisions live in [ROADMAP.md](ROADMAP.md).** Read it before starting new work; update it when plans change.
+
 ## Context-saving rules
 - **Never read** `domain_substitution.list` or `pruning.list` (~1.1 MB each, generated upstream data). Use `grep` if needed.
 - `ungoogled-chromium/` is a git submodule (often uninitialized in worktrees). It holds the *upstream* patches,
