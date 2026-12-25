@@ -1,0 +1,287 @@
+--- a/chrome/browser/ui/webui/ungoogled_first_run.h
++++ b/chrome/browser/ui/webui/ungoogled_first_run.h
+@@ -54,97 +54,187 @@
+-    std::string source = R"(
+-<title>ungoogled-chromium first run page</title>
+-<meta name="color-scheme" content="light dark">
+-<style>
+- @import url(chrome://resources/css/text_defaults_md.css);
+- html{color:#202124; background:white; line-height:1.1em}
+- a{color:#1967d2}
+- h2{margin:0; padding:0.67em 1.33em}
+- p,details{border-top:.063em solid #f0f0f0; margin:0; padding:1em 2em}
+- ul,ol{padding-left:2em}
+- code{background:rgba(128 128 128 / .2); padding:0 0.5em; border-radius:0.25em}
+- summary{cursor:pointer}
+- section{width:60em; margin:4em auto; border-radius:.5em;
+-         background:white; box-shadow:0 .063em .125em 0 #c4c5c6, 0 .125em .375em .125em #e2e3e3}
+- @media(prefers-color-scheme:dark){
+-  html{color:#e8eaed; background:#202124}
+-  a{color:#8ab4f8}
+-  p,details{border-top:.063em solid #3f4042}
+-  section{background:#292a2d; box-shadow:0 .063em .125em 0 #161719, 0 .125em .375em .125em #1b1c1f}
+- }
+-</style>
+-<base target="_blank">
+-<section>
+- <h2>ungoogled-chromium</h2><p>
+- This browser was built with ungoogled-chromium patches and differs from the default Chromium experience
+- in a few ways. Look over the sections below and the
+- <a href="https://github.com/ungoogled-software/ungoogled-chromium/blob/master/docs/default_settings.md">
+-  changes to the default settings</a> to see what may be important to you.<p>
+- This page can always be accessed again at <a href="chrome://ungoogled-first-run">chrome://ungoogled-first-run</a>
+-</section>
+-<section>
+- <h2>How-To</h2>
+- <details><summary><b>Install and update extensions</b></summary><br>
+-  <a href="https://github.com/NeverDecaf">NeverDecaf</a> has created an extension to make this process easy:
+-  <ol>
+-   <li>Set <a href="chrome://flags/#extension-mime-request-handling">chrome://flags/#extension-mime-request-handling</a>
+-    to <code>Always prompt for install</code> and relaunch.</li>
+-   <li>Then click on the latest <code>Chromium.Web.Store.crx</code> link on
+-    <a href="https://github.com/NeverDecaf/chromium-web-store/releases">the extension's Releases page</a>.</li>
+-  </ol>
+-  Please check out the <a href="https://github.com/NeverDecaf/chromium-web-store">chromium-web-store</a>
+-  repo for further details and alternate installation methods for the extension.<br><br>
+-  If you do not wish to install this extension, there is still a way to install other extensions albeit
+-  without the ability to easily update them. In this case, please refer to the entry on the wiki for
+-  <a href="https://ungoogled-software.github.io/ungoogled-chromium-wiki/faq#downloading-the-crx-file">
+-   installing extensions manually</a>.</details>
+- <details><summary><b>Enable spellcheck</b></summary>
+-  <ol>
+-   <li>Go to <a href="https://chromium.googlesource.com/chromium/deps/hunspell_dictionaries/+/main">
+-     https://chromium.googlesource.com/chromium/deps/hunspell_dictionaries/+/main</a></li>
+-   <li>Find a bdic file for the language you want and click on it.
+-    You will see a mostly empty page aside from "X-byte binary file".</li>
+-   <li>On the bottom right corner, click "txt". The direct link for en-US-10-2.bdic is:
+-    <a href="https://chromium.googlesource.com/chromium/deps/hunspell_dictionaries/+/main/en-US-10-2.bdic?format=TEXT">
+-     https://chromium.googlesource.com/chromium/deps/hunspell_dictionaries/+/main/en-US-10-2.bdic?format=TEXT</a></li>
+-   <li>This is a base64-encoded file that needs to be decoded. Use the button below to select the .txt file you saved
+-    and save/move the resulting bdic file to your Dictionaries directory. Default locations:
+-    <ul>
+-     <li>Linux: <code>~/.config/chromium/Dictionaries/</code><br></li>
+-     <li>Mac: <code>~/Library/Application Support/Chromium/Dictionaries/</code><br></li>
+-     <li>Windows: <code>%LOCALAPPDATA%\Chromium\Application\Dictionaries\</code><br></li>
+-    </ul>
+-    <input id="bdic" type="file" accept=".txt,text/plain" />
+-   </li>
+-   <li>Toggle spell check in <a href="chrome://settings/languages">chrome://settings/languages</a>,
+-    or restart the browser for the dictionaries to take effect.</li>
+-  </ol></details><p>
+-  <a href="https://ungoogled-software.github.io/ungoogled-chromium-wiki/faq">Check out the FAQ on the wiki</a>
+-  for information on other common topics.
+-</section>
+-<section>
+- <h2>Extra Features</h2><p>
+-  Most features introduced by ungoogled-chromium are disabled by default and can be enabled in
+-  <a href="chrome://flags">chrome://flags</a> or as command-line switches. Take a look at
+-  <a href="https://github.com/ungoogled-software/ungoogled-chromium/blob/master/docs/flags.md">
+-   the flags documentation</a> to see what features you may find useful to enable.
+-</section>
+-<section>
+- <h2>Additional Links</h2><p>
+-  Privacy and security information, motivation and philosophy, rationale for changes, and more can be found in the
+-  <a href="https://github.com/ungoogled-software/ungoogled-chromium/blob/master/README.md">README</a>.<p>
+-  Visit our <a href="https://github.com/ungoogled-software/ungoogled-chromium/blob/master/SUPPORT.md">
+-   support page</a> if you wish to report problems.<p>
+-  Are you a developer? Consider
+-  <a href="https://github.com/ungoogled-software/ungoogled-chromium/blob/master/docs/contributing.md">
+-   contributing</a> to ungoogled-chromium!
+-</section>
+-<script>
+- document.getElementById("bdic").onchange = function(e){
+-  var f = new FileReader;
+-  f.onload = function(){
+-   var a = document.createElement("a");
+-   a.setAttribute("href", "data:application/octet-stream;base64, " + f.result);
+-   a.setAttribute("download", e.target.files[0].name.replace(/\.[^/.]+$/, ".bdic"));
+-   a.click()
+-  }, f.readAsText(this.files[0])};
+-)";
++    std::string source = R"SPECTRE(
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<meta name="color-scheme" content="light">
++<title>Welcome to Spectre Browser</title>
++<!--
++  Spectre Browser welcome page (shown on first run).
++  Self-contained on purpose: no external requests, so it works inside chrome://.
++  Wording is plain HTML in the <main> block below; edit it freely.
++-->
++<style>
++  :root {
++    --blue-900: #1e3a8a;
++    --blue-700: #1d4ed8;
++    --blue-600: #2563eb;
++    --blue-500: #3b82f6;
++    --blue-400: #60a5fa;
++    --blue-300: #93c5fd;
++    --blue-200: #bfdbfe;
++    --blue-100: #dbeafe;
++    --blue-50:  #eff6ff;
++    --ink: #0f1f4a;
++    --muted: #5b6b8f;
++  }
++  * { box-sizing: border-box; }
++  html, body { height: 100%; }
++  body {
++    margin: 0; background: #ffffff; color: var(--ink);
++    font: 16px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
++    display: flex; flex-direction: column; align-items: center; justify-content: center;
++    height: 100vh; padding: 12px 20px; overflow: hidden;
++  }
++
++  /* ---------- logo + circling shapes ---------- */
++  .stage { position: relative; width: 440px; height: 440px; flex: none; }
++  .orbit { position: absolute; inset: 0; animation: spin 34s linear infinite; }
++  .orbit.outer { animation-duration: 52s; animation-direction: reverse; }
++  @keyframes spin { to { transform: rotate(360deg); } }
++
++  .sh {
++    position: absolute; top: 50%; left: 50%;
++    width: var(--s); height: var(--s); margin: calc(var(--s) / -2);
++    transform: rotate(var(--a)) translateY(calc(var(--r) * -1));
++  }
++  .sh svg { width: 100%; height: 100%; display: block; animation: spin var(--t, 18s) linear infinite; animation-direction: var(--dir, normal); }
++  .sh svg * { fill: var(--c); stroke: var(--c); }
++  .sh.bob svg { animation: spin var(--t, 18s) linear infinite, bob 4s ease-in-out infinite; }
++  @keyframes bob { 50% { scale: 1.18; } }
++
++  .blob {
++    position: absolute; top: 50%; left: 50%; width: 190px; height: 190px; margin: -95px 0 0 -95px;
++    background: var(--blue-50); border-radius: 42% 58% 55% 45% / 48% 42% 58% 52%;
++    animation: morph 9s ease-in-out infinite, spin 40s linear infinite;
++  }
++  @keyframes morph {
++    50%  { border-radius: 58% 42% 40% 60% / 55% 60% 40% 45%; }
++  }
++  .logo { position: absolute; top: 50%; left: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; animation: pop .7s cubic-bezier(.2, 1.4, .4, 1) both; }
++  @keyframes pop { from { transform: scale(.3); opacity: 0; } }
++
++  /* ---------- text ---------- */
++  main { text-align: center; margin-top: -6px; }
++  h1 { margin: 0; font-size: clamp(30px, 5vw, 46px); line-height: 1.12; letter-spacing: -.02em; font-weight: 750; color: var(--ink); }
++  h1 .w { display: inline-block; animation: rise .6s cubic-bezier(.2, .9, .3, 1) both; animation-delay: calc(var(--i) * 90ms + 250ms); }
++  h1 .hl { color: var(--blue-600); }
++  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
++  .sub { margin: 12px auto 0; max-width: 460px; color: var(--muted); font-size: 18px; animation: rise .6s ease both; animation-delay: .75s; }
++
++  /* ---------- buttons ---------- */
++  .actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 30px; }
++  .btn {
++    position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 10px;
++    padding: 14px 26px; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer;
++    border: 2px solid transparent; border-radius: 999px;
++    color: #fff; background: var(--blue-600);
++    transition: border-radius .35s cubic-bezier(.3, 1.4, .5, 1), transform .2s cubic-bezier(.3, 1.6, .5, 1), background .2s, box-shadow .25s;
++    animation: pop-in .55s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(var(--n) * 110ms + 900ms);
++    box-shadow: 0 6px 18px rgba(37, 99, 235, .28);
++  }
++  @keyframes pop-in { from { transform: scale(.6); opacity: 0; } }
++  .btn:hover { border-radius: 16px; transform: translateY(-3px); box-shadow: 0 12px 26px rgba(37, 99, 235, .34); background: var(--blue-700); }
++  .btn:active { transform: scale(.95); border-radius: 22px; }
++  .btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
++  .btn:hover svg { transform: translateX(4px) rotate(-8deg) scale(1.1); }
++  .btn.tonal { background: var(--blue-100); color: var(--blue-900); box-shadow: none; }
++  .btn.tonal:hover { background: var(--blue-200); box-shadow: 0 10px 22px rgba(59, 130, 246, .22); }
++  .btn.outline { background: #fff; color: var(--blue-600); border-color: var(--blue-300); box-shadow: none; }
++  .btn.outline:hover { background: var(--blue-50); border-color: var(--blue-500); box-shadow: 0 10px 22px rgba(59, 130, 246, .16); }
++  .btn.primary::after { /* soft pulse ring that invites the first click */
++    content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--blue-400);
++    animation: ring 2.6s ease-out 2.2s infinite; pointer-events: none;
++  }
++  @keyframes ring { 0% { transform: scale(1); opacity: .9; } 70%, 100% { transform: scale(1.22, 1.5); opacity: 0; } }
++  .ripple { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .55); transform: scale(0); animation: rip .6s ease-out forwards; pointer-events: none; }
++  .btn.tonal .ripple, .btn.outline .ripple { background: rgba(37, 99, 235, .22); }
++  @keyframes rip { to { transform: scale(4); opacity: 0; } }
++  .btn:focus-visible { outline: 3px solid var(--blue-400); outline-offset: 3px; }
++
++  .foot { margin-top: 34px; color: var(--muted); font-size: 14px; animation: rise .6s ease both; animation-delay: 1.5s; }
++  .foot code { background: var(--blue-50); border: 1px solid var(--blue-100); color: var(--blue-700); padding: 2px 8px; border-radius: 8px; }
++
++  @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
++</style>
++</head>
++<body>
++
++<div class="stage" aria-hidden="true">
++  <div class="blob"></div>
++
++  <!-- inner ring, turns clockwise -->
++  <div class="orbit">
++    <span class="sh bob" style="--a:0deg;   --r:118px; --s:34px; --c:#3b82f6; --t:14s"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></span>
++    <span class="sh"     style="--a:72deg;  --r:122px; --s:44px; --c:#93c5fd; --t:20s"><svg viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="30"/></svg></span>
++    <span class="sh bob" style="--a:144deg; --r:116px; --s:40px; --c:#60a5fa; --t:16s"><svg viewBox="0 0 100 100"><path d="M50 4C55 34 66 45 96 50C66 55 55 66 50 96C45 66 34 55 4 50C34 45 45 34 50 4Z"/></svg></span>
++    <span class="sh"     style="--a:216deg; --r:122px; --s:36px; --c:#2563eb; --t:12s"><svg viewBox="0 0 100 100"><rect x="4" y="28" width="92" height="44" rx="22"/></svg></span>
++    <span class="sh bob" style="--a:288deg; --r:118px; --s:42px; --c:#bfdbfe; --t:22s"><svg viewBox="0 0 100 100"><circle cx="50" cy="22" r="20"/><circle cx="50" cy="22" r="20" transform="rotate(60 50 50)"/><circle cx="50" cy="22" r="20" transform="rotate(120 50 50)"/><circle cx="50" cy="22" r="20" transform="rotate(180 50 50)"/><circle cx="50" cy="22" r="20" transform="rotate(240 50 50)"/><circle cx="50" cy="22" r="20" transform="rotate(300 50 50)"/><circle cx="50" cy="50" r="26"/></svg></span>
++  </div>
++
++  <!-- outer ring, turns the other way -->
++  <div class="orbit outer">
++    <span class="sh"     style="--a:30deg;  --r:196px; --s:30px; --c:#dbeafe; --t:26s; --dir:reverse"><svg viewBox="0 0 100 100"><polygon points="50,14 90,80 10,80" stroke-width="16" stroke-linejoin="round"/></svg></span>
++    <span class="sh bob" style="--a:110deg; --r:200px; --s:46px; --c:#60a5fa; --t:18s"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="36"/><circle cx="50" cy="16" r="14"/><circle cx="50" cy="84" r="14"/><circle cx="16" cy="50" r="14"/><circle cx="84" cy="50" r="14"/><circle cx="26" cy="26" r="14"/><circle cx="74" cy="26" r="14"/><circle cx="26" cy="74" r="14"/><circle cx="74" cy="74" r="14"/></svg></span>
++    <span class="sh"     style="--a:185deg; --r:194px; --s:26px; --c:#3b82f6; --t:15s"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></span>
++    <span class="sh bob" style="--a:250deg; --r:202px; --s:40px; --c:#93c5fd; --t:24s; --dir:reverse"><svg viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="34"/></svg></span>
++    <span class="sh"     style="--a:320deg; --r:198px; --s:34px; --c:#2563eb; --t:20s"><svg viewBox="0 0 100 100"><path d="M50 4C55 34 66 45 96 50C66 55 55 66 50 96C45 66 34 55 4 50C34 45 45 34 50 4Z"/></svg></span>
++  </div>
++
++  <!-- Spectre logo (inline so it needs no extra file) -->
++  <svg class="logo" viewBox="0 0 512 512" role="img" aria-label="Spectre Browser logo">
++    <path d="M256 256 L366.9 320 L256 512 C397.4 512 512 397.4 512 256 C512 209.4 499.5 165.7 477.7 128 L256 128 Z" fill="#999999"/>
++    <path d="M256 0 C161.2 0 78.6 51.5 34.3 128 L145.1 320 L256 256 L256 128 L477.7 128 C433.4 51.5 350.7 0 256 0" fill="#1a1a1a"/>
++    <path d="M0 256 C0 397.4 114.6 512 256 512 L366.9 320 L256 256 L145.1 320 L34.3 128 C12.5 165.7 0 209.4 0 256" fill="#4d4d4d"/>
++    <path d="M384 256 C384 326.7 326.7 384 256 384 C185.3 384 128 326.7 128 256 C128 185.3 185.3 128 256 128 C326.7 128 384 185.3 384 256" fill="#ffffff"/>
++    <path d="M360 256 C360 313.4 313.4 360 256 360 C198.6 360 152 313.4 152 256 C152 198.6 198.6 152 256 152 C313.4 152 360 198.6 360 256" fill="#333333"/>
++  </svg>
++</div>
++
++<main>
++  <h1><span class="w" style="--i:0">Welcome</span> <span class="w" style="--i:1">to</span> <span class="w hl" style="--i:2">Spectre</span> <span class="w hl" style="--i:3">Browser</span></h1>
++  <p class="sub">Fast, private browsing with no Google services and no sign-in.</p>
++
++  <div class="actions">
++    <a class="btn primary" style="--n:0" href="chrome://newtab">
++      Continue to the browser
++      <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
++    </a>
++    <a class="btn outline" style="--n:1" href="chrome://settings">
++      Settings
++      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>
++    </a>
++  </div>
++
++  <p class="foot">Open this page again any time at <code>chrome://ungoogled-first-run</code></p>
++</main>
++
++<script>
++  /* Scale the whole page to fit the window, so it never needs scrolling at 100% */
++  (function () {
++    var stage = document.querySelector('.stage'), main = document.querySelector('main');
++    function fit() {
++      var avail = window.innerHeight - main.offsetHeight - 40;
++      var k = Math.min(1, avail / 440, (window.innerWidth - 24) / 440);
++      stage.style.zoom = Math.max(0.35, k);
++    }
++    fit();
++    window.addEventListener('resize', fit);
++    window.addEventListener('load', fit);
++  })();
++
++  /* Tap ripple on the buttons */
++  document.querySelectorAll('.btn').forEach(function (b) {
++    b.addEventListener('pointerdown', function (e) {
++      var r = b.getBoundingClientRect(), d = Math.max(r.width, r.height);
++      var s = document.createElement('span');
++      s.className = 'ripple';
++      s.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (e.clientX - r.left - d / 2) + 'px;top:' + (e.clientY - r.top - d / 2) + 'px';
++      b.appendChild(s);
++      setTimeout(function () { s.remove(); }, 650);
++    });
++  });
++</script>
++</body>
++</html>
++)SPECTRE";
