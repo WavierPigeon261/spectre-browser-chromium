@@ -1,6 +1,8 @@
 --- a/chrome/browser/ui/webui/ungoogled_first_run.h
 +++ b/chrome/browser/ui/webui/ungoogled_first_run.h
-@@ -54,97 +54,187 @@
+@@ -25,102 +25,191 @@
+                         const content::WebContents::Getter& wc_getter,
+                         GotDataCallback callback) {
 -    std::string source = R"(
 -<title>ungoogled-chromium first run page</title>
 -<meta name="color-scheme" content="light dark">
@@ -97,6 +99,7 @@
 -   a.setAttribute("download", e.target.files[0].name.replace(/\.[^/.]+$/, ".bdic"));
 -   a.click()
 -  }, f.readAsText(this.files[0])};
+-</script>
 -)";
 +    std::string source = R"SPECTRE(
 +<!doctype html>
@@ -285,3 +288,5 @@
 +</body>
 +</html>
 +)SPECTRE";
+     std::move(callback).Run(base::MakeRefCounted<base::RefCountedString>(std::move(source)));
+   }
